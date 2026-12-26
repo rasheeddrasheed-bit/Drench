@@ -1,1 +1,36 @@
+name: Build Drench for 1.7.104
+on: workflow_dispatch
 
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Get dependencies
+        shell: bash
+        run: |
+          git clone https://github.com/alandtse/CommonLibVR lib/CommonLibSSE-NG
+          git -C lib/CommonLibSSE-NG checkout 514bebc75349885c6ab3919ac8aacc528b2b9ad0
+          git -C lib/CommonLibSSE-NG submodule update --init --recursive
+          git clone https://github.com/QTR-Modding/SKSE-Menu-Framework-3-API lib/SKSE-Menu-Framework-3-API
+          git -C lib/SKSE-Menu-Framework-3-API checkout 1dcb70179076aae4ab626f43c5baab2735ca5877
+          cd lib/CommonLibSSE-NG
+          if git apply --check ../../commonlib-unk8c.patch; then
+            git apply ../../commonlib-unk8c.patch
+          else
+            echo "Patch not applied (already fixed upstream)"
+          fi
+
+      - uses: xmake-io/github-action-setup-xmake@v1
+
+      - name: Build
+        run: |
+          xmake f -y -m releasedbg --skyrim_vr=n --drips=n
+          xmake build -y Drench
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Drench-1.7.104
+          path: build/**/Drench.dll
+          if-no-files-found: error
